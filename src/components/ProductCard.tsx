@@ -36,10 +36,10 @@ export function ProductCard({
           fill
           variant="card"
           className="object-cover transition duration-300 group-hover:scale-105"
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          sizes="(max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
         />
       </Link>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <Link href={`/product/${product.id}`}>
           <h3 className="line-clamp-2 text-sm font-semibold text-zinc-900 transition group-hover:text-brand-700">
             {product.name}
@@ -60,18 +60,18 @@ export function ProductCard({
         </div>
         <div className="mt-auto pt-3">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-bold text-brand-700">
+            <span className="text-base font-bold text-brand-700 sm:text-lg">
               {formatPrice(product.price)}
             </span>
             {dealMeta && (
-              <span className="text-sm text-zinc-400 line-through">
+              <span className="text-xs text-zinc-400 line-through sm:text-sm">
                 {formatPrice(dealMeta.listPrice)}
               </span>
             )}
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             {deal && dealMeta && (
-              <span className="text-xs font-medium text-red-600">
+              <span className="hidden text-xs font-medium text-red-600 sm:inline">
                 Save {dealMeta.savingsPercent}%
               </span>
             )}

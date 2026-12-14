@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProductCard } from "@/components/ProductCard";
+import { ProductGrid } from "@/components/shop/ProductGrid";
 import type { ProductListItem } from "@/lib/types";
 
 interface ProductSectionProps {
@@ -38,11 +38,7 @@ export function ProductSection({
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {products.map((product) => (
-          <ProductCard key={product.id} product={product} deal={deal} />
-        ))}
-      </div>
+      <ProductGrid products={products} deal={deal} />
     </section>
   );
 }
