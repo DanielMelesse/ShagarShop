@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { DepartmentGrid } from "@/components/shop/DepartmentGrid";
 import { ProductSection } from "@/components/shop/ProductSection";
 import { ALL_DEPARTMENTS_HREF, ALL_DEPARTMENTS_LABEL } from "@/lib/departments";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { getAllDepartmentsCatalog } from "@/lib/products-server";
 import { ALL_PRODUCTS_HREF, TODAYS_DEALS_HREF } from "@/lib/shop-routes";
-
-export const revalidate = 60;
 
 export const metadata = {
   title: `${ALL_DEPARTMENTS_LABEL} — ShegerShop`,
@@ -13,16 +13,19 @@ export const metadata = {
 };
 
 export default async function AllDepartmentsPage() {
+  // Rendered per request (no database at build time); the catalog query is
+  // cached for 60s in products-server.
+  await connection();
   const { bestDeals, hotItems, bestSellers } = await getAllDepartmentsCatalog();
   const hasProducts = bestDeals.length + hotItems.length + bestSellers.length > 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-10 text-white sm:px-10">
         <p className="text-sm font-semibold uppercase tracking-wide text-brand-100">
           Marketplace
         </p>
-        <h2 className="mt-2 text-3xl font-bold">{ALL_DEPARTMENTS_LABEL}</h2>
+        <h1 className="mt-2 text-3xl font-bold">{ALL_DEPARTMENTS_LABEL}</h1>
         <p className="mt-3 max-w-2xl text-sm text-brand-100 sm:text-base">
           Discover top picks across every category — best deals, trending hot
           items, and customer favorites.
@@ -30,16 +33,10 @@ export default async function AllDepartmentsPage() {
       </div>
 
       {!hasProducts ? (
-        <div className="mt-16 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center">
-          <p className="text-lg font-medium text-zinc-800">No products yet</p>
-          <p className="mt-2 text-sm text-zinc-500">
-            Run{" "}
-            <code className="rounded bg-zinc-100 px-1">
-              bun run db:up && bun run db:setup
-            </code>{" "}
-            to seed the catalog.
-          </p>
-        </div>
+        <EmptyState
+          title="No products yet"
+          description="Sellers are setting up their shops — check back soon."
+        />
       ) : (
         <>
           <ProductSection

@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HeaderSearch } from "@/components/HeaderSearch";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useTranslations } from "@/context/LocaleContext";
 import { useCart } from "@/context/CartContext";
@@ -17,26 +17,11 @@ import { ACCOUNT_HOME } from "@/lib/account-routes";
 import { TODAYS_DEALS_HREF } from "@/lib/shop-routes";
 import { isAdminRole, isDeliveryRole, isSellerRole } from "@/lib/user-role";
 
-const navLinkClass =
-  "text-sm font-medium text-zinc-600 transition hover:text-brand-600";
-
-const HeaderSearch = dynamic(
-  () =>
-    import("@/components/HeaderSearch").then((mod) => ({
-      default: mod.HeaderSearch,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="h-9 min-w-0 flex-1 rounded-lg bg-zinc-100"
-        aria-hidden
-      />
-    ),
-  },
-);
+const headerLinkClass =
+  "whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3";
 
 function HeaderActions({
+  authReady,
   showUser,
   showCartBadge,
   itemCount,
@@ -44,6 +29,7 @@ function HeaderActions({
   authCtaDisabled,
   accountHref = ACCOUNT_HOME,
 }: {
+  authReady: boolean;
   showUser: boolean;
   showCartBadge: boolean;
   itemCount: number;
@@ -58,21 +44,14 @@ function HeaderActions({
     <div className="flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
       <LanguageSwitcher />
 
-      {showUser ? (
+      {!authReady ? (
+        <AuthPlaceholder />
+      ) : showUser ? (
         <>
-          <Link
-            href={accountHref}
-            className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3"
-          >
+          <Link href={accountHref} className={headerLinkClass}>
             {t("nav.account")}
           </Link>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 sm:px-3"
-          >
-            {t("nav.logout")}
-          </button>
+          <LogoutButton onClick={onLogout} />
         </>
       ) : authCtaDisabled ? null : (
         <Link href="/login" className={headerSellButtonClass}>
@@ -140,139 +119,63 @@ export function Header() {
 
   if (adminNav) {
     return (
-      <header className="border-b border-zinc-200/80 bg-white/90">
-        <div className="mx-auto flex max-w-7xl flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
-          <Link
-            href={ADMIN_HOME}
-            aria-label="ShegerShop admin"
-            className="flex shrink-0 items-center gap-2 font-bold tracking-tight transition hover:opacity-80"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-sm text-white">
-              A
-            </span>
-            <span className="hidden text-lg text-zinc-900 sm:inline">
-              Sheger<span className="text-brand-600">Shop</span>{" "}
-              <span className="text-sm font-medium text-zinc-500">Admin</span>
-            </span>
-          </Link>
-
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
-            {adminAccount ? (
-              <button
-                type="button"
-                onClick={() => logout()}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 sm:px-3"
-              >
-                {t("nav.logout")}
-              </button>
-            ) : (
-              <Link
-                href={`/login?callbackUrl=${encodeURIComponent(ADMIN_HOME)}`}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3"
-              >
-                {t("nav.login")}
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        homeHref={ADMIN_HOME}
+        ariaLabel="ShegerShop admin"
+        mark="A"
+        markClassName="bg-zinc-900"
+        suffix="Admin"
+      >
+        {!authReady ? (
+          <AuthPlaceholder />
+        ) : adminAccount ? (
+          <LogoutButton onClick={() => logout()} />
+        ) : (
+          <LoginLink callbackUrl={ADMIN_HOME} />
+        )}
+      </PortalHeader>
     );
   }
 
   if (deliveryNav) {
     return (
-      <header className="border-b border-zinc-200/80 bg-white/90">
-        <div className="mx-auto flex max-w-7xl flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
-          <Link
-            href={deliveryAccount ? DELIVERY_HOME : DELIVER_LANDING}
-            aria-label="ShegerShop delivery"
-            className="flex shrink-0 items-center gap-2 font-bold tracking-tight transition hover:opacity-80"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm text-white">
-              S
-            </span>
-            <span className="hidden text-lg text-zinc-900 sm:inline">
-              Sheger<span className="text-brand-600">Shop</span>
-            </span>
-          </Link>
-
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
-            <Link href={DELIVERY_HOME} className={headerSellButtonClass}>
-              Delivery
-            </Link>
-            {deliveryAccount ? (
-              <button
-                type="button"
-                onClick={() => logout()}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 sm:px-3"
-              >
-                {t("nav.logout")}
-              </button>
-            ) : (
-              <Link
-                href={`/login?callbackUrl=${encodeURIComponent(DELIVERY_HOME)}`}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3"
-              >
-                {t("nav.login")}
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        homeHref={deliveryAccount ? DELIVERY_HOME : DELIVER_LANDING}
+        ariaLabel="ShegerShop delivery"
+      >
+        <Link href={DELIVERY_HOME} className={headerSellButtonClass}>
+          Delivery
+        </Link>
+        {!authReady ? (
+          <AuthPlaceholder />
+        ) : deliveryAccount ? (
+          <LogoutButton onClick={() => logout()} />
+        ) : (
+          <LoginLink callbackUrl={DELIVERY_HOME} />
+        )}
+      </PortalHeader>
     );
   }
 
   if (sellerNav) {
     return (
-      <header className="border-b border-zinc-200/80 bg-white/90">
-        <div className="mx-auto flex max-w-7xl flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
-          <Link
-            href={SELLER_HOME}
-            aria-label="ShegerShop seller home"
-            className="flex shrink-0 items-center gap-2 font-bold tracking-tight transition hover:opacity-80"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm text-white">
-              S
-            </span>
-            <span className="hidden text-lg text-zinc-900 sm:inline">
-              Sheger<span className="text-brand-600">Shop</span>
-            </span>
-          </Link>
-
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 sm:gap-3">
-            <LanguageSwitcher />
-            <Link href={SELLER_HOME} className={headerSellButtonClass}>
-              {t("nav.sell")}
+      <PortalHeader homeHref={SELLER_HOME} ariaLabel="ShegerShop seller home">
+        <Link href={SELLER_HOME} className={headerSellButtonClass}>
+          {t("nav.sell")}
+        </Link>
+        {!authReady || checkingSeller ? (
+          <AuthPlaceholder />
+        ) : sellerAccount ? (
+          <>
+            <Link href={ACCOUNT_HOME} className={headerLinkClass}>
+              {t("nav.account")}
             </Link>
-            {sellerAccount && !checkingSeller ? (
-              <>
-                <Link
-                  href={ACCOUNT_HOME}
-                  className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3"
-                >
-                  {t("nav.account")}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => logout()}
-                  className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 sm:px-3"
-                >
-                  {t("nav.logout")}
-                </button>
-              </>
-            ) : !checkingSeller ? (
-              <Link
-                href={`/login?callbackUrl=${encodeURIComponent(SELLER_HOME)}`}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-brand-600 sm:px-3"
-              >
-                {t("nav.login")}
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </header>
+            <LogoutButton onClick={() => logout()} />
+          </>
+        ) : (
+          <LoginLink callbackUrl={SELLER_HOME} />
+        )}
+      </PortalHeader>
     );
   }
 
@@ -295,6 +198,7 @@ export function Header() {
 
           <div className="ml-auto shrink-0 sm:order-last sm:ml-0">
             <HeaderActions
+              authReady={authReady}
               showUser={!!showUser}
               showCartBadge={showCartBadge}
               itemCount={itemCount}
@@ -312,6 +216,90 @@ export function Header() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Shared chrome for the admin, delivery and seller portals. */
+function PortalHeader({
+  homeHref,
+  ariaLabel,
+  mark = "S",
+  markClassName = "bg-brand-600",
+  suffix,
+  children,
+}: {
+  homeHref: string;
+  ariaLabel: string;
+  mark?: string;
+  markClassName?: string;
+  suffix?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <header className="border-b border-zinc-200/80 bg-white/90">
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
+        <Link
+          href={homeHref}
+          aria-label={ariaLabel}
+          className="flex shrink-0 items-center gap-2 font-bold tracking-tight transition hover:opacity-80"
+        >
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm text-white ${markClassName}`}
+          >
+            {mark}
+          </span>
+          <span className="hidden text-lg text-zinc-900 sm:inline">
+            Sheger<span className="text-brand-600">Shop</span>
+            {suffix && (
+              <>
+                {" "}
+                <span className="text-sm font-medium text-zinc-500">{suffix}</span>
+              </>
+            )}
+          </span>
+        </Link>
+
+        <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 sm:gap-3">
+          <LanguageSwitcher />
+          {children}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function LogoutButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslations();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 sm:px-3"
+    >
+      {t("nav.logout")}
+    </button>
+  );
+}
+
+function LoginLink({ callbackUrl }: { callbackUrl: string }) {
+  const { t } = useTranslations();
+  return (
+    <Link
+      href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+      className={headerLinkClass}
+    >
+      {t("nav.login")}
+    </Link>
+  );
+}
+
+/** Holds the space of the auth links while the session loads (no layout shift). */
+function AuthPlaceholder() {
+  return (
+    <span
+      className="block h-9 w-24 animate-pulse rounded-lg bg-zinc-100 sm:w-36"
+      aria-hidden
+    />
   );
 }
 

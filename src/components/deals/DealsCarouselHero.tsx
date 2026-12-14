@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { AddToCartButton } from "@/app/product/[id]/AddToCartButton";
+import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { ProductImage } from "@/components/ProductImage";
 import { DealsHero } from "@/components/DealsHero";
 import { listItemToCartProduct } from "@/lib/product-mapper";
 import { getDealMeta } from "@/lib/deals";
 import { formatPrice, productNeedsSizeSelection } from "@/lib/products";
 import type { ProductListItem } from "@/lib/types";
+
+/** Above this many slides, dots become noise — arrows and a counter take over. */
+const MAX_DOTS = 8;
 
 interface DealsCarouselHeroProps {
   deals: ProductListItem[];
@@ -42,8 +45,8 @@ function DealSlide({
         </span>
       </div>
 
-      <div className="p-6 lg:p-8">
-        <h3 className="text-2xl font-bold text-zinc-900 sm:text-3xl">{product.name}</h3>
+      <div className="p-5 sm:p-6 lg:p-8">
+        <h2 className="text-xl font-bold text-zinc-900 sm:text-3xl">{product.name}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
           <span className="text-amber-500">★</span>
           <span className="font-medium text-zinc-800">{product.rating}</span>
@@ -113,22 +116,37 @@ export function DealsCarouselHero({
   const title = activeCategoryLabel
     ? `${activeCategoryLabel} deals`
     : "Today's Deals";
+  const showDots = count > 1 && count <= MAX_DOTS;
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-brand-600 p-1 shadow-lg">
+    <section
+      aria-roledescription="carousel"
+      aria-label={title}
+      className="overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-brand-600 p-1 shadow-lg"
+    >
       <div className="overflow-hidden rounded-[14px] bg-gradient-to-r from-amber-50 to-white">
-        <div className="border-b border-amber-100 bg-gradient-to-r from-amber-100/80 to-orange-50 px-6 py-4 sm:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-            {title}
-          </p>
-          <p className="mt-1 text-sm text-amber-900/80">
-            {count} deal{count !== 1 ? "s" : ""} live · tap a dot to browse
-          </p>
+        <div className="flex items-center justify-between gap-4 border-b border-amber-100 bg-gradient-to-r from-amber-100/80 to-orange-50 px-4 py-3 sm:px-8 sm:py-4">
+          <div className="min-w-0">
+            <h1 className="text-base font-bold text-amber-950 sm:text-lg">{title}</h1>
+            <p className="text-xs text-amber-900/80 sm:text-sm">
+              {count} deal{count !== 1 ? "s" : ""} live · limited-time prices
+            </p>
+          </div>
+
+          {count > 1 && (
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-xs font-medium tabular-nums text-amber-900/80" aria-live="polite">
+                {index + 1} / {count}
+              </span>
+              <CarouselButton direction="prev" onClick={() => goTo(index - 1)} />
+              <CarouselButton direction="next" onClick={() => goTo(index + 1)} />
+            </div>
+          )}
         </div>
 
         <DealSlide product={deals[index]} priority={index === 0} />
 
-        {count > 1 && (
+        {showDots && (
           <div className="flex flex-wrap justify-center gap-2 border-t border-amber-100 px-6 py-4">
             {deals.map((deal, i) => (
               <button
@@ -148,5 +166,30 @@ export function DealsCarouselHero({
         )}
       </div>
     </section>
+  );
+}
+
+function CarouselButton({
+  direction,
+  onClick,
+}: {
+  direction: "prev" | "next";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={direction === "prev" ? "Previous deal" : "Next deal"}
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-amber-200 bg-white text-amber-900 shadow-sm transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+    >
+      <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden>
+        {direction === "prev" ? (
+          <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 0 1-.02 1.06L8.83 10l3.94 3.71a.75.75 0 1 1-1.04 1.08l-4.5-4.25a.75.75 0 0 1 0-1.08l4.5-4.25a.75.75 0 0 1 1.06.02Z" clipRule="evenodd" />
+        ) : (
+          <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clipRule="evenodd" />
+        )}
+      </svg>
+    </button>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ProductCard } from "@/components/ProductCard";
+import { ProductGrid } from "@/components/shop/ProductGrid";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ShopPagination } from "@/components/shop/ShopPagination";
 import {
   ALL_DEPARTMENTS_HREF,
@@ -9,8 +10,6 @@ import {
   isDepartmentSlug,
 } from "@/lib/departments";
 import { filterProductsByDepartment, SHOP_PAGE_SIZE } from "@/lib/products-server";
-
-export const revalidate = 60;
 
 interface DepartmentPageProps {
   params: Promise<{ slug: string }>;
@@ -52,7 +51,7 @@ export default async function DepartmentPage({
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
       <nav className="text-sm text-zinc-500">
         <Link href={ALL_DEPARTMENTS_HREF} className="hover:text-brand-600">
           {ALL_DEPARTMENTS_LABEL}
@@ -61,31 +60,20 @@ export default async function DepartmentPage({
         <span className="text-zinc-800">{department.label}</span>
       </nav>
 
-      <h2 className="mt-4 text-2xl font-bold text-zinc-900">{department.label}</h2>
+      <h1 className="mt-4 text-2xl font-bold text-zinc-900">{department.label}</h1>
       <p className="mt-1 text-sm text-zinc-500">
         {total} product{total !== 1 ? "s" : ""}
       </p>
 
       {products.length === 0 ? (
-        <div className="mt-16 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center">
-          <p className="text-lg font-medium text-zinc-800">No products yet</p>
-          <p className="mt-2 text-sm text-zinc-500">
-            Check back soon — sellers are adding items to {department.label}.
-          </p>
-          <Link
-            href={ALL_DEPARTMENTS_HREF}
-            className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            Browse all departments
-          </Link>
-        </div>
+        <EmptyState
+          title="No products yet"
+          description={`Check back soon — sellers are adding items to ${department.label}.`}
+          action={{ href: ALL_DEPARTMENTS_HREF, label: "Browse all departments" }}
+        />
       ) : (
         <>
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <ProductGrid products={products} className="mt-8" />
           <ShopPagination
             page={page}
             totalPages={totalPages}
